@@ -1,0 +1,22 @@
+# Archivos generados por Gradle y compilación
+.gradle/
+build/
+**/build/
+out/
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Configuración local de tu PC (rutas de SDK, etc.)
+local.properties
+
+# Caché y archivos temporales de IntelliJ IDEA / Android Studio
+.idea/caches/
+.idea/modules.xml
+.idea/*.iml
+.idea/workspace.xml
+.idea/navEditor.xml
+.idea/assetWizardSettings.xml
+*.hprof
+*.log
+*.tmp
