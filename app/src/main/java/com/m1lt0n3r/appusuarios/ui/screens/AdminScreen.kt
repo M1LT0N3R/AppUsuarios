@@ -10,7 +10,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.m1lt0n3r.appusuarios.model.Rol
 import com.m1lt0n3r.appusuarios.model.Usuario
@@ -20,26 +19,42 @@ import com.m1lt0n3r.appusuarios.ui.theme.TextoGris
 @Composable
 fun AdminScreen(
     usuarios: List<Usuario>,
-    usuarioActualId: Int?,
+    usuarioActualId: String?,
     usuarioEditando: Usuario?,
     errorMensaje: String?,
     onVolverMenuClick: () -> Unit,
     onEditarClick: (Usuario) -> Unit,
-    onGuardarClick: (id: Int, nombre: String, correo: String, password: String, rol: Rol) -> Unit,
+    onGuardarClick: (id: String, nombre: String, rol: Rol) -> Unit,
     onCancelarEdicionClick: () -> Unit,
-    onEliminarClick: (id: Int) -> Unit
+    onEliminarClick: (id: String) -> Unit
 ) {
     var nuevoNombre by remember(usuarioEditando) {
         mutableStateOf(usuarioEditando?.nombre ?: "")
     }
-    var nuevoCorreo by remember(usuarioEditando) {
-        mutableStateOf(usuarioEditando?.correo ?: "")
-    }
-    var nuevaPassword by remember(usuarioEditando) {
-        mutableStateOf(usuarioEditando?.password ?: "")
-    }
     var nuevoRol by remember(usuarioEditando) {
         mutableStateOf(usuarioEditando?.rol ?: Rol.USER)
+    }
+    var usuarioPorEliminar by remember { mutableStateOf<Usuario?>(null) }
+
+    usuarioPorEliminar?.let { objetivo ->
+        AlertDialog(
+            onDismissRequest = { usuarioPorEliminar = null },
+            title = { Text("Eliminar usuario") },
+            text = { Text("¿Seguro que quieres eliminar a ${objetivo.nombre}? Esta acción no se puede deshacer.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onEliminarClick(objetivo.id)
+                    usuarioPorEliminar = null
+                }) {
+                    Text("Eliminar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { usuarioPorEliminar = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     Column(
@@ -80,6 +95,22 @@ fun AdminScreen(
             }
         }
 
+        // El error se muestra siempre (carga, edición o eliminación)
+        errorMensaje?.let {
+            Surface(
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+        }
+
         usuarioEditando?.let { objetivo ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -92,7 +123,7 @@ fun AdminScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Editando usuario #${objetivo.id}",
+                        text = "Editando a ${objetivo.nombre}",
                         style = MaterialTheme.typography.titleSmall,
                         color = RojoVivo,
                         fontWeight = FontWeight.Bold
@@ -107,21 +138,13 @@ fun AdminScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
 
+                    // El correo es la identidad de la cuenta en Supabase Auth: solo lectura
                     OutlinedTextField(
-                        value = nuevoCorreo,
-                        onValueChange = { nuevoCorreo = it },
-                        label = { Text("Correo") },
+                        value = objetivo.correo,
+                        onValueChange = {},
+                        enabled = false,
+                        label = { Text("Correo (no editable)") },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    OutlinedTextField(
-                        value = nuevaPassword,
-                        onValueChange = { nuevaPassword = it },
-                        label = { Text("Contraseña") },
-                        singleLine = true,
-                        visualTransformation = PasswordVisualTransformation(),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -139,35 +162,12 @@ fun AdminScreen(
                         )
                     }
 
-                    errorMensaje?.let {
-                        Surface(
-                            color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                text = it,
-                                color = MaterialTheme.colorScheme.error,
-                                style = MaterialTheme.typography.bodySmall,
-                                modifier = Modifier.padding(10.dp)
-                            )
-                        }
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = {
-                                onGuardarClick(
-                                    objetivo.id,
-                                    nuevoNombre,
-                                    nuevoCorreo,
-                                    nuevaPassword,
-                                    nuevoRol
-                                )
-                            },
+                            onClick = { onGuardarClick(objetivo.id, nuevoNombre, nuevoRol) },
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -234,7 +234,7 @@ fun AdminScreen(
 
                             Button(
                                 enabled = item.id != usuarioActualId,
-                                onClick = { onEliminarClick(item.id) },
+                                onClick = { usuarioPorEliminar = item },
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                             ) {

@@ -8,10 +8,10 @@ enum class Pantalla {
     LOGIN, REGISTRO, MENU, ADMIN
 }
 
+
 data class Usuario(
-    val id: Int,
-    var nombre: String,
-    var correo: String,
-    var password: String,
-    var rol: Rol = Rol.USER
+    val id: String,
+    val nombre: String,
+    val correo: String,
+    val rol: Rol = Rol.USER
 )
